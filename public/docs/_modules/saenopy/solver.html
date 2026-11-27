@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" />
 
     <!-- Generated with Sphinx 6.2.1 and Furo 2024.08.06 -->
-        <title>saenopy.solver - saenopy 1.0.9 documentation</title>
+        <title>saenopy.solver - saenopy 1.1.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?digest=04c057b233f3c8d71940eee6080f658a04e2027d" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery.css" />
@@ -169,7 +169,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">saenopy 1.0.9 documentation</div></a>
+      <a href="../../index.html"><div class="brand">saenopy 1.1.0 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -193,7 +193,7 @@
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
   
-  <span class="sidebar-brand-text">saenopy 1.0.9 documentation</span>
+  <span class="sidebar-brand-text">saenopy 1.1.0 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -306,6 +306,10 @@
     <span class="n">check_node_vector_field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">saenopy.saveable</span><span class="w"> </span><span class="kn">import</span> <span class="n">Saveable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span>
+
+<span class="c1"># Fixed inner CG budget: twice the original mesh-dependent iteration cap.</span>
+<span class="c1"># The existing residual tolerance can stop CG earlier.</span>
+<span class="n">_REGULARIZATION_CG_FACTOR</span> <span class="o">=</span> <span class="mi">2</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">Field</span><span class="p">:</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">validators</span><span class="p">,</span> <span class="n">default</span><span class="p">):</span>
@@ -941,15 +945,15 @@
         <span class="n">displacement</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">displacement</span><span class="p">)</span>
         <span class="k">assert</span> <span class="n">displacement</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">displacements_target</span> <span class="o">=</span> <span class="n">displacement</span>
-        <span class="c1"># only use displacements that are not nan</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">displacements_target_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">displacement</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="c1"># All three components must be finite for a valid vector target.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">displacements_target_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">displacement</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
         <span class="c1"># regularisation mask</span>
         <span class="k">if</span> <span class="n">reg_mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">assert</span> <span class="n">reg_mask</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span><span class="p">,),</span> <span class="sa">f</span><span class="s2">&quot;reg_mask should have the shape </span><span class="si">{</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span><span class="p">,)</span><span class="si">}</span><span class="s2"> but has </span><span class="si">{</span><span class="n">reg_mask</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">.&quot;</span>
             <span class="k">assert</span> <span class="n">reg_mask</span><span class="o">.</span><span class="n">dtype</span> <span class="o">==</span> <span class="nb">bool</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;reg_mask should have the type bool but has </span><span class="si">{</span><span class="n">reg_mask</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">.&quot;</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">regularisation_mask</span> <span class="o">=</span> <span class="n">reg_mask</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">regularisation_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">displacement</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">regularisation_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">displacement</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span></div>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_local_regularization_weigth</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
 
@@ -994,8 +998,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">localweight</span><span class="p">[</span><span class="n">index</span> <span class="o">&amp;</span> <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">movable</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1e-10</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">cell_boundary_mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">localweight</span><span class="p">[:]</span> <span class="o">=</span> <span class="mf">0.03</span><span class="o">*</span><span class="mi">100</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">localweight</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">cell_boundary_mask</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.003</span><span class="o">*</span><span class="mf">0.001</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">localweight</span><span class="p">[:]</span> <span class="o">=</span> <span class="mf">0.03</span> <span class="o">*</span> <span class="mi">100</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">localweight</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">cell_boundary_mask</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.003</span> <span class="o">*</span> <span class="mf">0.001</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">localweight</span><span class="p">[</span><span class="o">~</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">regularisation_mask</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
 
@@ -1041,26 +1045,33 @@
         <span class="k">if</span> <span class="n">relrecname</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">np</span><span class="o">.</span><span class="n">savetxt</span><span class="p">(</span><span class="n">relrecname</span><span class="p">,</span> <span class="n">relrec</span><span class="p">)</span>
 
-<div class="viewcode-block" id="Solver.solve_regularized"><a class="viewcode-back" href="../../3d_tfm/api.html#saenopy.solver.Solver.solve_regularized">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">solve_regularized</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step_size</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.33</span><span class="p">,</span> <span class="n">solver_precision</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-18</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">300</span><span class="p">,</span>
+<div class="viewcode-block" id="Solver.solve_regularized"><a class="viewcode-back" href="../../3d_tfm/api.html#saenopy.solver.Solver.solve_regularized">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">solve_regularized</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step_size</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.2</span><span class="p">,</span> <span class="n">solver_precision</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-18</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">300</span><span class="p">,</span>
                           <span class="n">i_min</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">12</span><span class="p">,</span> <span class="n">rel_conv_crit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.01</span><span class="p">,</span> <span class="n">alpha</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e10</span><span class="p">,</span> <span class="n">method</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;huber&quot;</span><span class="p">,</span>
                           <span class="n">relrecname</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">callback</span><span class="p">:</span> <span class="nb">callable</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">cancel_signal</span><span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Fit the provided displacements. Displacements can be provided with</span>
 <span class="sd">        :py:meth:`~.Solver.setTargetDisplacements`.</span>
 
+<span class="sd">        The inner CG iteration cap is fixed at twice the original mesh-dependent</span>
+<span class="sd">        limit. CG stops earlier if its residual tolerance is reached.</span>
+
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        step_size : float, optional</span>
-<span class="sd">             How much of the displacement of each conjugate gradient step to apply. Default 0.33</span>
+<span class="sd">             How much of the displacement of each conjugate gradient step to apply. Default 0.2</span>
 <span class="sd">        solver_precision : float, optional</span>
-<span class="sd">            The tolerance for the conjugate gradient step. Will be multiplied by the number of nodes. Default 1e-18.</span>
+<span class="sd">            Squared relative CG tolerance, multiplied by the number of nodes.</span>
+<span class="sd">            The relative residual target is sqrt(N * solver_precision). Default 1e-18.</span>
 <span class="sd">        max_iterations : int, optional</span>
 <span class="sd">            The maximal number of iterations for the regularisation. Default 300</span>
 <span class="sd">        i_min : int, optional</span>
 <span class="sd">            The minimal number of iterations for the relaxation. Minimum value is 6. Default is 12.</span>
 <span class="sd">        rel_conv_crit :  float, optional</span>
-<span class="sd">            If the relative standard deviation of the last 6 energy values is below this threshold, finish the iteration.</span>
-<span class="sd">            Default 0.01</span>
+<span class="sd">            Stop when the data error and weighted force penalty each have a relative</span>
+<span class="sd">            standard deviation below this threshold over 15 values, without extra</span>
+<span class="sd">            checks. Default 0.01; nonpositive values disable this stop. An identically</span>
+<span class="sd">            zero term is stable; alpha=0 checks only the data error. This practical</span>
+<span class="sd">            objective plateau does not certify inner or full force-field convergence.</span>
 <span class="sd">        alpha :  float, optional</span>
 <span class="sd">            The regularisation parameter. How much to weight the suppression of forces against the fitting of the measured</span>
 <span class="sd">            displacement. Default 3e9</span>
@@ -1077,6 +1088,11 @@
 <span class="sd">        callback : callable, optional</span>
 <span class="sd">            A function to call after each iteration (e.g. for a live plot of the convergence)</span>
 <span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">solver_precision</span><span class="p">)</span> <span class="ow">or</span> <span class="n">solver_precision</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;solver_precision must be finite and positive&quot;</span><span class="p">)</span>
+        <span class="c1"># A failed refit must not retain the previous run&#39;s completion record.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">regularisation_results</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">started</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">regularisation_parameters</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">&quot;step_size&quot;</span><span class="p">:</span> <span class="n">step_size</span><span class="p">,</span>
             <span class="s2">&quot;solver_precision&quot;</span><span class="p">:</span> <span class="n">solver_precision</span><span class="p">,</span>
@@ -1084,7 +1100,13 @@
             <span class="s2">&quot;rel_conv_crit&quot;</span><span class="p">:</span> <span class="n">rel_conv_crit</span><span class="p">,</span>
             <span class="s2">&quot;alpha&quot;</span><span class="p">:</span> <span class="n">alpha</span><span class="p">,</span>
             <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="n">method</span><span class="p">,</span>
+            <span class="c1"># Recorded provenance, not a configurable solve parameter.</span>
+            <span class="s2">&quot;cg_maxiter_factor&quot;</span><span class="p">:</span> <span class="n">_REGULARIZATION_CG_FACTOR</span><span class="p">,</span>
         <span class="p">}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_regularization_cancel_signal</span> <span class="o">=</span> <span class="n">cancel_signal</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cg_diagnostics</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">last_cg_info</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cg_warned</span> <span class="o">=</span> <span class="kc">False</span>
 
         <span class="c1"># set the verbosity level</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">verbose</span> <span class="o">=</span> <span class="n">verbose</span>
@@ -1105,6 +1127,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_glo_f_and_k</span><span class="p">()</span>
 
         <span class="c1"># log and store values (if a target file was provided)</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;physical_data_weights&quot;</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_local_regularization_weigth</span><span class="p">(</span><span class="n">method</span><span class="p">)</span>
         <span class="n">relrec</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">relrec</span> <span class="o">=</span> <span class="n">relrec</span>
         <span class="k">if</span> <span class="n">callback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -1113,10 +1137,17 @@
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">verbose</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;check before relax !&quot;</span><span class="p">)</span>
+        <span class="n">convergence_window</span> <span class="o">=</span> <span class="mi">15</span>
+        <span class="n">convergence_patience</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="n">stable_iterations</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">stop_reason</span> <span class="o">=</span> <span class="s2">&quot;max_iterations&quot;</span>
         <span class="c1"># start the iteration</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">max_iterations</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="n">cancel_signal</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">cancel_signal</span><span class="p">,</span> <span class="s2">&quot;cancel&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+                <span class="n">stop_reason</span> <span class="o">=</span> <span class="s2">&quot;cancelled&quot;</span>
+                <span class="k">break</span>
             <span class="c1"># compute the weight matrix</span>
-            <span class="k">if</span> <span class="n">method</span> <span class="o">!=</span> <span class="s2">&quot;normal&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">method</span> <span class="o">!=</span> <span class="s2">&quot;normal&quot;</span> <span class="ow">or</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;physical_data_weights&quot;</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_update_local_regularization_weigth</span><span class="p">(</span><span class="n">method</span><span class="p">)</span>
 
             <span class="c1"># compute A and b for the linear equation that solves the regularisation problem</span>
@@ -1124,6 +1155,9 @@
 
             <span class="c1"># get and apply the displacements that solve the regularisation term</span>
             <span class="n">uu</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solve_regularization_cg</span><span class="p">(</span><span class="n">step_size</span><span class="p">,</span> <span class="n">solver_precision</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_cg_info</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_cg_info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;reason&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;cancelled&quot;</span><span class="p">:</span>
+                <span class="n">stop_reason</span> <span class="o">=</span> <span class="s2">&quot;cancelled&quot;</span>
+                <span class="k">break</span>  <span class="c1"># Keep the last accepted field; no partial CG step.</span>
 
             <span class="c1"># update the forces on each tetrahedron and the global stiffness tensor</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_update_glo_f_and_k</span><span class="p">()</span>
@@ -1137,35 +1171,68 @@
             <span class="k">if</span> <span class="n">callback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">relrec</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">)</span>
 
-            <span class="c1"># if we have passed i_min iterations we calculate average and std of the last 6 iteration</span>
-            <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="n">i_min</span><span class="p">:</span>
-                <span class="c1"># calculate the average energy over the last 6 iterations</span>
-                <span class="n">last_Ls</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">relrec</span><span class="p">)[:</span><span class="o">-</span><span class="mi">6</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
-                <span class="n">Lmean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">last_Ls</span><span class="p">)</span>
-                <span class="n">Lstd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">last_Ls</span><span class="p">)</span>       <span class="c1">#  Use Coefficient of Variation; in saeno there was the additional factor  &quot;/ np.sqrt(5)&quot; behind </span>
+            <span class="k">if</span> <span class="n">cancel_signal</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">cancel_signal</span><span class="p">,</span> <span class="s2">&quot;cancel&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+                <span class="c1"># Finalize the same force/border split even for a cancelled fit.</span>
+                <span class="n">stop_reason</span> <span class="o">=</span> <span class="s2">&quot;cancelled&quot;</span>
+                <span class="k">break</span>
 
-                <span class="c1"># if the iterations converge, stop the iteration</span>
-                <span class="k">if</span> <span class="n">Lstd</span> <span class="o">/</span> <span class="n">Lmean</span> <span class="o">&lt;</span> <span class="n">rel_conv_crit</span><span class="p">:</span>
+            <span class="c1"># A flat data error alone can hide a changing force penalty.</span>
+            <span class="c1"># Keep the historical coefficient of variation, but confirm both terms.</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="n">i_min</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">relrec</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">convergence_window</span> <span class="ow">and</span> <span class="n">rel_conv_crit</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">last_terms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">relrec</span><span class="p">[</span><span class="o">-</span><span class="n">convergence_window</span><span class="p">:])[:,</span> <span class="mi">1</span><span class="p">:</span><span class="mi">2</span> <span class="k">if</span> <span class="n">alpha</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="mi">3</span><span class="p">]</span>
+                <span class="n">means</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">last_terms</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+                <span class="n">stds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">last_terms</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+                <span class="n">stable</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">last_terms</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="p">(</span><span class="n">last_terms</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+                          <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">((</span><span class="n">stds</span> <span class="o">&lt;</span> <span class="n">rel_conv_crit</span> <span class="o">*</span> <span class="n">means</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">means</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)))</span>
+                <span class="n">stable_iterations</span> <span class="o">=</span> <span class="n">stable_iterations</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">stable</span> <span class="k">else</span> <span class="mi">0</span>
+                <span class="k">if</span> <span class="n">stable_iterations</span> <span class="o">&gt;=</span> <span class="n">convergence_patience</span><span class="p">:</span>
+                    <span class="n">stop_reason</span> <span class="o">=</span> <span class="s2">&quot;objective_plateau&quot;</span>
                     <span class="k">break</span>
 
-            <span class="k">if</span> <span class="n">cancel_signal</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">cancel_signal</span><span class="p">,</span> <span class="s2">&quot;cancel&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">regularisation_results</span> <span class="o">=</span> <span class="n">relrec</span>
-                <span class="k">return</span> <span class="n">relrec</span>
-
         <span class="bp">self</span><span class="o">.</span><span class="n">regularisation_results</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">relrec</span><span class="p">)</span>
+        <span class="c1"># Plain lists remain JSON-compatible for sweep provenance and are saved</span>
+        <span class="c1"># with existing solver metadata; no new required file-format fields.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">regularisation_parameters</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+            <span class="n">cancelled</span><span class="o">=</span><span class="n">stop_reason</span> <span class="o">==</span> <span class="s2">&quot;cancelled&quot;</span><span class="p">,</span>
+            <span class="n">stop_reason</span><span class="o">=</span><span class="n">stop_reason</span><span class="p">,</span>
+            <span class="n">elapsed_seconds</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">-</span> <span class="n">started</span><span class="p">),</span>
+            <span class="n">convergence_window</span><span class="o">=</span><span class="n">convergence_window</span><span class="p">,</span>
+            <span class="n">convergence_patience</span><span class="o">=</span><span class="n">convergence_patience</span><span class="p">,</span>
+            <span class="n">objective_plateau_reached</span><span class="o">=</span><span class="n">stable_iterations</span> <span class="o">&gt;=</span> <span class="n">convergence_patience</span><span class="p">,</span>
+            <span class="n">cg_iterations</span><span class="o">=</span><span class="p">[</span><span class="n">info</span><span class="p">[</span><span class="s2">&quot;iterations&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cg_diagnostics</span><span class="p">],</span>
+            <span class="n">cg_relative_residuals</span><span class="o">=</span><span class="p">[</span><span class="n">info</span><span class="p">[</span><span class="s2">&quot;relative_residual&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cg_diagnostics</span><span class="p">],</span>
+            <span class="n">cg_converged</span><span class="o">=</span><span class="p">[</span><span class="n">info</span><span class="p">[</span><span class="s2">&quot;converged&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cg_diagnostics</span><span class="p">],</span>
+            <span class="n">cg_relative_tolerance</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span> <span class="o">*</span> <span class="n">solver_precision</span><span class="p">)),</span>
+            <span class="n">cg_unconverged_steps</span><span class="o">=</span><span class="nb">sum</span><span class="p">(</span><span class="ow">not</span> <span class="n">info</span><span class="p">[</span><span class="s2">&quot;converged&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cg_diagnostics</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">forces_border</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">forces</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">forces_border</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">regularisation_mask</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">forces</span><span class="p">[</span><span class="o">~</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">regularisation_mask</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="k">return</span> <span class="n">relrec</span></div>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_solve_regularization_cg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step_size</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.33</span><span class="p">,</span> <span class="n">solver_precision</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-18</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_solve_regularization_cg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step_size</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.2</span><span class="p">,</span> <span class="n">solver_precision</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-18</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Solve the displacements from the current stiffness tensor using conjugate gradient.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="c1"># solve the conjugate gradient which solves the equation A x = b for x</span>
-        <span class="c1"># where A is (I - KAK) (K: stiffness matrix, A: weight matrix) and b is (u_meas - u - KAf)</span>
-        <span class="n">uu</span> <span class="o">=</span> <span class="n">cg</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">A</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">25</span><span class="o">*</span><span class="nb">int</span><span class="p">(</span><span class="nb">pow</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span><span class="p">,</span> <span class="mf">0.33333</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">),</span> <span class="n">tol</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span> <span class="o">*</span> <span class="n">solver_precision</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+        <span class="c1"># Solve A*du=b, A=I+K*D*K, with twice the original inner iteration cap.</span>
+        <span class="n">base_limit</span> <span class="o">=</span> <span class="mi">25</span> <span class="o">*</span> <span class="nb">int</span><span class="p">(</span><span class="nb">pow</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span><span class="p">,</span> <span class="mf">0.33333</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span>
+        <span class="n">uu</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">cg</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">A</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">maxiter</span><span class="o">=</span><span class="n">base_limit</span> <span class="o">*</span> <span class="n">_REGULARIZATION_CG_FACTOR</span><span class="p">,</span>
+                      <span class="n">tol</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span> <span class="o">*</span> <span class="n">solver_precision</span><span class="p">,</span> <span class="n">return_info</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                      <span class="n">cancel_signal</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;_regularization_cancel_signal&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">last_cg_info</span> <span class="o">=</span> <span class="n">info</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cg_diagnostics</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">info</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">info</span><span class="p">[</span><span class="s2">&quot;reason&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;cancelled&quot;</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mf">0.0</span>  <span class="c1"># Do not apply a partially solved step after cancellation.</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">info</span><span class="p">[</span><span class="s2">&quot;converged&quot;</span><span class="p">]</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cg_warned</span><span class="p">:</span>
+            <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Inner CG reached its cap (</span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">&#39;maxiter&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> iterations): relative residual &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">&#39;relative_residual&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">, target </span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">&#39;relative_tolerance&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">. &quot;</span>
+                <span class="s2">&quot;Continuing with an approximate step; an objective-plateau stop does not &quot;</span>
+                <span class="s2">&quot;certify inner convergence. Inspect saved CG diagnostics.&quot;</span><span class="p">,</span>
+                <span class="ne">RuntimeWarning</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_cg_warned</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">uu</span> <span class="o">=</span> <span class="n">uu</span><span class="o">.</span><span class="n">reshape</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
 
         <span class="c1"># add the new displacements to the stored displacements</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">displacements</span> <span class="o">+=</span> <span class="n">uu</span> <span class="o">*</span> <span class="n">step_size</span>
@@ -1240,7 +1307,7 @@
 
         <span class="k">if</span> <span class="n">mode</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">&quot;deformation_target&quot;</span><span class="p">:</span>
             <span class="c1"># mode to calculate from PIV data directly</span>
-            <span class="n">U</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">displacements_target</span>
+            <span class="n">U</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">displacements_target</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
             <span class="c1"># remove nanas from 3D PIV here to be able to do the calculations</span>
             <span class="n">U</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">U</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">0</span>
 
@@ -1472,9 +1539,62 @@
 
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">saenopy.get_deformations</span><span class="w"> </span><span class="kn">import</span> <span class="n">PivMesh</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">interpolate_mesh</span><span class="p">(</span><span class="n">mesh</span><span class="p">:</span> <span class="n">PivMesh</span><span class="p">,</span> <span class="n">xpos2</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Solver</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_sample_custom_mask</span><span class="p">(</span><span class="n">nodes</span><span class="p">,</span> <span class="n">custom_mask</span><span class="p">,</span> <span class="n">voxel_size</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Sample a centered YX exclusion image at solver nodes (YXZ metres).&quot;&quot;&quot;</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">saenopy.stack</span><span class="w"> </span><span class="kn">import</span> <span class="n">Stack</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">custom_mask</span><span class="p">,</span> <span class="n">Stack</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">custom_mask</span><span class="o">.</span><span class="n">channels</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;A custom mask Stack must have exactly one channel.&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">voxel_size</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">voxel_size</span> <span class="o">=</span> <span class="n">custom_mask</span><span class="o">.</span><span class="n">voxel_size</span>
+        <span class="n">custom_mask</span> <span class="o">=</span> <span class="n">custom_mask</span><span class="p">[:,</span> <span class="p">:,</span> <span class="mi">0</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">custom_mask</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">mask</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="ow">and</span> <span class="n">mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">mask</span><span class="p">[:,</span> <span class="p">:,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">mask</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="n">mask</span><span class="o">.</span><span class="n">shape</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Custom mask must be a nonempty 2D YX image (one Z plane).&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">mask</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="s2">&quot;buif&quot;</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">mask</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Custom mask pixels must be finite numeric or boolean values.&quot;</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">voxel_size</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">voxel_size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Mask voxel size must contain three positive finite XYZ values in micrometres.&quot;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+    <span class="k">if</span> <span class="n">voxel_size</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">voxel_size</span><span class="p">))</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">voxel_size</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Mask voxel size must contain three positive finite XYZ values in micrometres.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Exclude the complete Z column at each nonzero mask pixel.</span>
+    <span class="n">coordinates</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">nodes</span><span class="p">)[:,</span> <span class="p">:</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="p">(</span><span class="n">voxel_size</span><span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]]</span> <span class="o">*</span> <span class="mf">1e-6</span><span class="p">)</span>
+    <span class="n">coordinates</span> <span class="o">+=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mask</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">coordinates</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">intp</span><span class="p">)</span>
+    <span class="n">inside</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">((</span><span class="n">indices</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">indices</span> <span class="o">&lt;</span> <span class="n">mask</span><span class="o">.</span><span class="n">shape</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">excluded</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">nodes</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">excluded</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span> <span class="o">=</span> <span class="n">mask</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">indices</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span><span class="o">.</span><span class="n">T</span><span class="p">)]</span> <span class="o">!=</span> <span class="mi">0</span>
+    <span class="k">return</span> <span class="n">excluded</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">interpolate_mesh</span><span class="p">(</span><span class="n">mesh</span><span class="p">:</span> <span class="n">PivMesh</span><span class="p">,</span> <span class="n">xpos2</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                     <span class="n">ignore_mask_2d</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mask_voxel_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">custom_mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Solver</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Interpolate PIV displacements and optionally exclude image-mask targets.</span>
+
+<span class="sd">    ``ignore_mask_2d`` is a 2D YX image array or a single-channel, one-plane</span>
+<span class="sd">    :class:`Stack` (a YX1 array is also accepted).</span>
+<span class="sd">    Use :func:`saenopy.load_2d_deformation_masks` to load masks from image files.</span>
+<span class="sd">    Nonzero pixels exclude target vectors after interpolation through all</span>
+<span class="sd">    Z planes. ``mask_voxel_size`` gives XYZ pixel sizes</span>
+<span class="sd">    in micrometres and is required for arrays; a Stack supplies its own sizes.</span>
+<span class="sd">    The image and PIV field share their center. Nearest-pixel sampling preserves</span>
+<span class="sd">    the binary mask; targets outside its image extent remain unchanged.</span>
+<span class="sd">    PIV measurements and the force regularization mask are left unchanged.</span>
+<span class="sd">    ``custom_mask`` is retained as an alias; supply only one mask argument.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">saenopy</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">saenopy.multigrid_helper</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_scaled_mesh</span><span class="p">,</span> <span class="n">get_nodes_with_one_face</span>
+
+    <span class="k">if</span> <span class="n">custom_mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">ignore_mask_2d</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Supply only ignore_mask_2d; custom_mask is its compatibility alias.&quot;</span><span class="p">)</span>
+        <span class="n">ignore_mask_2d</span> <span class="o">=</span> <span class="n">custom_mask</span>
 
     <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="o">=</span> <span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">nodes</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="n">mesh</span><span class="o">.</span><span class="n">nodes</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span> <span class="o">*</span> <span class="mf">1e6</span>
     <span class="k">if</span> <span class="n">params</span><span class="p">[</span><span class="s2">&quot;mesh_size&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;piv&quot;</span><span class="p">:</span>
@@ -1492,7 +1612,26 @@
                                                              <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;thinning_factor&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
 
     <span class="n">R</span> <span class="o">=</span> <span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">nodes</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span> <span class="o">-</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span>
-    <span class="n">U_target</span> <span class="o">=</span> <span class="n">saenopy</span><span class="o">.</span><span class="n">get_deformations</span><span class="o">.</span><span class="n">interpolate_different_mesh</span><span class="p">(</span><span class="n">R</span><span class="p">,</span> <span class="n">xpos2</span><span class="p">,</span> <span class="n">points</span><span class="p">)</span>
+    <span class="c1"># Filter a copy on the original PIV grid after reference correction. Keep the</span>
+    <span class="c1"># stored measurements intact so a later threshold change starts from raw data.</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="n">xpos2</span>
+    <span class="n">filter_enabled</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;outlier_filter&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">filter_enabled</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">saenopy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deformation_filter</span> <span class="k">as</span> <span class="n">df</span>
+        <span class="n">source</span><span class="p">,</span> <span class="n">outlier</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">filter_target_outliers</span><span class="p">(</span>
+            <span class="n">R</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span>
+            <span class="n">thresh</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;outlier_thresh&quot;</span><span class="p">,</span> <span class="n">df</span><span class="o">.</span><span class="n">DEFAULT_OUTLIER_THRESH</span><span class="p">)),</span>
+            <span class="n">min_mult</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;outlier_min_mult&quot;</span><span class="p">,</span> <span class="n">df</span><span class="o">.</span><span class="n">DEFAULT_OUTLIER_MIN_MULT</span><span class="p">)),</span>
+            <span class="n">min_abs_um</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;outlier_min_abs_um&quot;</span><span class="p">,</span> <span class="n">df</span><span class="o">.</span><span class="n">DEFAULT_OUTLIER_MIN_ABS_UM</span><span class="p">)),</span>
+            <span class="n">eps_um</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;outlier_eps_um&quot;</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">)),</span>
+            <span class="n">componentwise</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  [outlier filter] removed </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">outlier</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span><span class="si">}</span><span class="s2"> PIV vectors before interpolation&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Retain Saenopy&#39;s existing linear interpolation with nearest fallback.</span>
+    <span class="n">U_target</span> <span class="o">=</span> <span class="n">saenopy</span><span class="o">.</span><span class="n">get_deformations</span><span class="o">.</span><span class="n">interpolate_different_mesh</span><span class="p">(</span><span class="n">R</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">points</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">ignore_mask_2d</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">U_target</span><span class="p">[</span><span class="n">_sample_custom_mask</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">ignore_mask_2d</span><span class="p">,</span> <span class="n">mask_voxel_size</span><span class="p">)]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
 
     <span class="n">border_idx</span> <span class="o">=</span> <span class="n">get_nodes_with_one_face</span><span class="p">(</span><span class="n">cells</span><span class="p">)</span>
     <span class="n">inside_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>

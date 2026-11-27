@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Material Parameters" href="parameters_material.html" /><link rel="prev" title="Detect Deformations" href="parameters_piv.html" />
 
     <!-- Generated with Sphinx 6.2.1 and Furo 2024.08.06 -->
-        <title>Create Finite Element Mesh - saenopy 1.0.9 documentation</title>
+        <title>Create Finite Element Mesh - saenopy 1.1.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?digest=04c057b233f3c8d71940eee6080f658a04e2027d" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css" />
@@ -170,7 +170,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">saenopy 1.0.9 documentation</div></a>
+      <a href="../index.html"><div class="brand">saenopy 1.1.0 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -194,7 +194,7 @@
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
   
-  <span class="sidebar-brand-text">saenopy 1.0.9 documentation</span>
+  <span class="sidebar-brand-text">saenopy 1.1.0 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -339,6 +339,50 @@ decay of the deformation field is not well captured. Larger mesh sizes can lead 
 <img alt="../_images/mesh_total_size.png" src="../_images/mesh_total_size.png" />
 </figure>
 </section>
+<section id="d-deformation-exclusion-masks">
+<h2>2D deformation exclusion masks<a class="headerlink" href="#d-deformation-exclusion-masks" title="Permalink to this heading">¶</a></h2>
+<p>The optional <code class="docutils literal notranslate"><span class="pre">ignore_mask_2d</span></code> argument excludes target vectors after PIV
+interpolation. Nonzero pixels of the 2D YX mask exclude the entire Z column;
+zero pixels keep it. Images are aligned by their centres using physical voxel
+sizes. Targets outside the mask image remain included.</p>
+<p>Load a mask directly from an image file, without a GUI or a Result object:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">mask</span> <span class="o">=</span> <span class="n">saenopy</span><span class="o">.</span><span class="n">load_2d_deformation_masks</span><span class="p">(</span><span class="s2">&quot;ignore.png&quot;</span><span class="p">,</span> <span class="n">voxel_size</span><span class="o">=</span><span class="p">(</span><span class="n">dx</span><span class="p">,</span> <span class="n">dy</span><span class="p">,</span> <span class="n">dz</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">solver</span> <span class="o">=</span> <span class="n">saenopy</span><span class="o">.</span><span class="n">interpolate_mesh</span><span class="p">(</span>
+    <span class="n">piv_mesh</span><span class="p">,</span> <span class="n">displacements</span><span class="p">,</span> <span class="n">mesh_parameters</span><span class="p">,</span>
+    <span class="n">ignore_mask_2d</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>For multiple deformation time points, use the same mask or a naturally sorted
+<code class="docutils literal notranslate"><span class="pre">{t}</span></code> image series. Mask <code class="docutils literal notranslate"><span class="pre">i</span></code> applies to deformation <code class="docutils literal notranslate"><span class="pre">i</span></code>, corresponding to
+the first active image of each pair:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">masks</span> <span class="o">=</span> <span class="n">saenopy</span><span class="o">.</span><span class="n">load_2d_deformation_masks</span><span class="p">(</span>
+    <span class="s2">&quot;ignore_t</span><span class="si">{t}</span><span class="s2">.png&quot;</span><span class="p">,</span> <span class="n">voxel_size</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">stacks</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">voxel_size</span><span class="p">)</span>
+<span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">masks</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">displacement_list</span><span class="p">)):</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Provide one mask for all frames or one per deformation.&quot;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">displacements</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">displacement_list</span><span class="p">):</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">solvers</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">saenopy</span><span class="o">.</span><span class="n">interpolate_mesh</span><span class="p">(</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">mesh_piv</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">displacements</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">mesh_parameters</span><span class="p">,</span>
+        <span class="n">ignore_mask_2d</span><span class="o">=</span><span class="n">masks</span><span class="p">[</span><span class="mi">0</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">masks</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">i</span><span class="p">])</span>
+<span class="n">result</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>A NumPy YX array can also be passed directly with
+<code class="docutils literal notranslate"><span class="pre">ignore_mask_2d=mask_yx,</span> <span class="pre">mask_voxel_size=(dx,</span> <span class="pre">dy,</span> <span class="pre">dz)</span></code>. The older argument name
+<code class="docutils literal notranslate"><span class="pre">custom_mask</span></code> remains an alias. Three-dimensional masks are rejected.</p>
+<p>In the GUI, <strong>use 2D exclusion mask</strong> is unchecked by default. Checking it
+reveals the source selector with <strong>Add custom mask…</strong>. Unchecking it disables
+mask exclusion. <strong>Use original voxel size</strong> initially copies the matrix voxel size;
+uncheck it to edit X/Y in the same row. One image can apply to all time
+points, or a series can match the matrix frames or deformation pairs. Sources
+and pixel sizes are saved with the result, and saved active masks restore the
+checkbox. Reset and re-interpolate an existing mesh after changing the mask.</p>
+<p>The image dialog adds one channel of one measurement. Channel and position
+values stay fixed; batch/all selections are unavailable. Choose <strong>one image
+for all time points</strong> to reuse a selected time point, or <strong>one image per time
+point</strong> to expose the time index. The dialog shows the required series length
+and checks it before import. Filenames and image resolution may differ from
+the matrix images; time points are paired in natural filename order.</p>
+</section>
 </section>
 
         </article>
@@ -400,6 +444,7 @@ decay of the deformation field is not well captured. Larger mesh sizes can lead 
 <li><a class="reference internal" href="#reference-stack">reference stack</a></li>
 <li><a class="reference internal" href="#mesh-element-size">mesh element size</a></li>
 <li><a class="reference internal" href="#mesh-size-same">mesh size same</a></li>
+<li><a class="reference internal" href="#d-deformation-exclusion-masks">2D deformation exclusion masks</a></li>
 </ul>
 </li>
 </ul>
