@@ -3,14 +3,12 @@ import Link from "next/link";
 import {
   ArrowRight,
   Download,
-  Github,
   BookOpen,
   Heart,
   Mail,
-  Twitter,
-  Linkedin,
   Globe,
 } from "lucide-react";
+import { Github, Twitter, Linkedin } from "@/components/brand-icons";
 
 import { Button } from "@/components/ui/button";
 import {
