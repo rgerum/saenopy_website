@@ -324,7 +324,7 @@ iteration earlier.</p>
 <section id="rel-conv-crit">
 <h2>rel. conv. crit.<a class="headerlink" href="#rel-conv-crit" title="Permalink to this heading">¶</a></h2>
 <p>Stops fitting when the relative standard deviations of the displacement error and weighted force penalty
-over the last 15 updates both fall below this value.</p>
+over the last 15 updates both fall below this value. This stopping rule applies to both Classic and Surface fits.</p>
 </section>
 <section id="prev-t-as-start">
 <h2>prev_t_as_start<a class="headerlink" href="#prev-t-as-start" title="Permalink to this heading">¶</a></h2>
@@ -337,6 +337,26 @@ that gradually increase their force over time. Here the option can speed up the 
 <p>Uses a segmented cell stain to regularise forces at the cell surface and suppress forces in the surrounding matrix.
 Select the cell channel and check <strong>preview segmentation</strong> before calculating forces.
 Threshold method, factor and smoothing adjust the segmentation; dilation expands the selected surface nodes.</p>
+<section id="surface-tractions">
+<h3>Surface tractions<a class="headerlink" href="#surface-tractions" title="Permalink to this heading">¶</a></h3>
+<p>Completed Surface fits also save traction in Pa on the segmented interface.
+In the <strong>Forces</strong> tab, click the <strong>Forces</strong> button to cycle through traction
+magnitude, signed normal traction, tangential magnitude and force arrows.
+The colorbar identifies the active traction component. In the <strong>Forces</strong> tab
+and the deformation views, <strong>Seg.</strong>
+cycles through the segmented surface, FEM surface nodes and hidden.
+Older results with a saved node mask can show the nodes. When <strong>Tractions</strong>
+is active, <strong>Seg.</strong> cycles through colored triangles with translucent gray
+unassigned triangles, colored FEM nodes, and colored triangles with the
+unassigned area hidden. Use <strong>Forces/Tractions</strong> to cycle back to the force arrows.
+The outward normal points from the cell into the gel.
+The area integral recovers the assigned cell-on-gel force in N.</p>
+<p>The arrays are stored under <code class="docutils literal notranslate"><span class="pre">result.solvers[frame].mesh.surface_tractions</span></code>,
+including triangle areas in m², outward unit normals and traction components.
+An archive with these fields uses result format 1.10 and needs a reader that
+supports that version. Results without these fields retain format 1.9.
+The current reader also opens older results.</p>
+</section>
 <section id="additional-surface-images">
 <h3>Additional surface images<a class="headerlink" href="#additional-surface-images" title="Permalink to this heading">¶</a></h3>
 <p>Use <strong>Add local images…</strong> in the cell-channel menu to load a separate 3D stack or a matching time series.
@@ -408,6 +428,7 @@ and enter the new sizes; image centres must match.</p>
 <li><a class="reference internal" href="#rel-conv-crit">rel. conv. crit.</a></li>
 <li><a class="reference internal" href="#prev-t-as-start">prev_t_as_start</a></li>
 <li><a class="reference internal" href="#surface-regularisation">Surface regularisation</a><ul>
+<li><a class="reference internal" href="#surface-tractions">Surface tractions</a></li>
 <li><a class="reference internal" href="#additional-surface-images">Additional surface images</a></li>
 </ul>
 </li>
