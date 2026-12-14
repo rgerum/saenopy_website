@@ -317,9 +317,9 @@
         <span class="k">return</span> <span class="n">bsr3_matvec</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">indices</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">K</span><span class="o">.</span><span class="n">indptr</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
 
 
-<span class="c1"># Fixed inner CG budget: twice the original mesh-dependent iteration cap.</span>
+<span class="c1"># Fixed inner CG budget: the original mesh-dependent iteration cap.</span>
 <span class="c1"># The existing residual tolerance can stop CG earlier.</span>
-<span class="n">_REGULARIZATION_CG_FACTOR</span> <span class="o">=</span> <span class="mi">2</span>
+<span class="n">_REGULARIZATION_CG_FACTOR</span> <span class="o">=</span> <span class="mi">1</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">Field</span><span class="p">:</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">validators</span><span class="p">,</span> <span class="n">default</span><span class="p">):</span>
@@ -1040,8 +1040,8 @@
 <span class="sd">        Fit the provided displacements. Displacements can be provided with</span>
 <span class="sd">        :py:meth:`~.Solver.setTargetDisplacements`.</span>
 
-<span class="sd">        The inner CG iteration cap is fixed at twice the original mesh-dependent</span>
-<span class="sd">        limit. CG stops earlier if its residual tolerance is reached.</span>
+<span class="sd">        The inner CG iteration cap uses the original mesh-dependent limit.</span>
+<span class="sd">        CG stops earlier if its residual tolerance is reached.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1203,7 +1203,7 @@
 <span class="sd">        Solve the displacements from the current stiffness tensor using conjugate gradient.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="c1"># Solve A*du=b, A=I+K*D*K, with twice the original inner iteration cap.</span>
+        <span class="c1"># Solve A*du=b, A=I+K*D*K, with the original mesh-dependent iteration cap.</span>
         <span class="n">base_limit</span> <span class="o">=</span> <span class="mi">25</span> <span class="o">*</span> <span class="nb">int</span><span class="p">(</span><span class="nb">pow</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span><span class="p">,</span> <span class="mf">0.33333</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span>
         <span class="n">uu</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">cg</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">A</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">maxiter</span><span class="o">=</span><span class="n">base_limit</span> <span class="o">*</span> <span class="n">_REGULARIZATION_CG_FACTOR</span><span class="p">,</span>
                       <span class="n">tol</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">number_nodes</span> <span class="o">*</span> <span class="n">solver_precision</span><span class="p">,</span> <span class="n">return_info</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
